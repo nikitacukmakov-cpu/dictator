@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Диктор решений — Gemini</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --border: #30363d;
+      --text: #f0f6fc;
+      --text-muted: #8b949e;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100dvh;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    input[type="password"],
+    input[type="text"],
+    select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 13px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="password"]:focus,
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .icon-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .photo-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: none;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s, background-color 0.15s;
+      color: #fff;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      min-height: 48px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      min-height: 56px;
+      font-size: 1.05rem;
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-stop {
+      background: var(--danger);
+      min-height: 64px;
+      font-size: 1.2rem;
+      letter-spacing: 0.02em;
+      box-shadow: 0 6px 22px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .preview-wrap {
+      position: relative;
+      display: none;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+
+    .preview-wrap.visible {
+      display: block;
+    }
+
+    .preview-wrap img {
+      display: block;
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+    }
+
+    .preview-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: rgba(13, 17, 23, 0.9);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .clear-photo-btn {
+      background: transparent;
+      border: none;
+      color: #f87171;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .speed-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: -4px;
+    }
+
+    .status-box {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-box.visible {
+      display: flex;
+    }
+
+    .status-box.error {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+    }
+
+    .status-box.success {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.1);
+      color: #86efac;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255, 255, 255, 0.25);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .player-card {
+      display: none;
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+
+    .player-card.visible {
+      display: flex;
+    }
+
+    audio {
+      width: 100%;
+      height: 46px;
+      border-radius: 10px;
+    }
+
+    .player-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .rewind-toast {
+      font-size: 0.82rem;
+      color: #93c5fd;
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    details {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .solution-text {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+      color: var(--text);
+      max-height: 280px;
+      overflow-y: auto;
+      line-height: 1.55;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    .saved-dot {
+      color: var(--success);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Аудио-диктор решений</h1>
+      <span class="badge">Gemini 2.5 + TTS</span>
+    </header>
+
+    <!-- 1. API ключ и выбор модели -->
+    <section class="card">
+      <div class="label-row">
+        <label for="apiKeyInput">Google AI Studio API Key</label>
+        <span id="keyStatus" class="saved-dot"></span>
+      </div>
+      <div class="input-group">
+        <input
+          id="apiKeyInput"
+          type="password"
+          placeholder="AIza..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="toggleKeyBtn" type="button" class="icon-btn">Показать</button>
+      </div>
+
+      <div class="settings-grid">
+        <div class="field">
+          <label for="modelSelect">Модель решения</label>
+          <select id="modelSelect">
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="voiceSelect">Голос диктора</label>
+          <select id="voiceSelect">
+            <option value="Aoede">Aoede (мягкий)</option>
+            <option value="Kore">Kore (чёткий)</option>
+            <option value="Puck">Puck (мужской)</option>
+            <option value="Charon">Charon (спокойный)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Фото задачи -->
+    <section class="card">
+      <div class="label-row">
+        <label>Фотография задач</label>
+        <span class="hint">Камера или галерея</span>
+      </div>
+
+      <input id="cameraInput" class="hidden-input" type="file" accept="image/*" capture="environment" />
+      <input id="galleryInput" class="hidden-input" type="file" accept="image/*" />
+
+      <div class="photo-actions">
+        <button id="cameraBtn" type="button" class="btn btn-secondary">📷 Снять фото</button>
+        <button id="galleryBtn" type="button" class="btn btn-secondary">🖼️ Из галереи</button>
+      </div>
+
+      <div id="previewWrap" class="preview-wrap">
+        <img id="previewImg" alt="Выбранное фото" />
+        <div class="preview-meta">
+          <span id="photoInfo">Готово к отправке</span>
+          <button id="clearPhotoBtn" type="button" class="clear-photo-btn">Удалить</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Скорость воспроизведения -->
+    <section class="card">
+      <div class="label-row">
+        <label for="speedRange">Скорость диктовки</label>
+        <span id="speedLabel" class="speed-value">0.80x</span>
+      </div>
+      <input id="speedRange" type="range" min="0.5" max="1.2" step="0.05" value="0.8" />
+      <div class="range-ticks">
+        <span>0.5x</span>
+        <span>0.8x</span>
+        <span>1.0x</span>
+        <span>1.2x</span>
+      </div>
+    </section>
+
+    <!-- 4. Кнопка запуска -->
+    <button id="solveBtn" type="button" class="btn btn-primary">
+      Решить и продиктовать
+    </button>
+
+    <!-- Статус выполнения -->
+    <div id="statusBox" class="status-box" role="status" aria-live="polite">
+      <div id="statusSpinner" class="spinner" style="display: none;"></div>
+      <span id="statusText"></span>
+    </div>
+
+    <!-- 5. Плеер и кнопка СТОП -->
+    <section id="playerCard" class="card player-card">
+      <div class="label-row">
+        <label>Аудиокнига (фоновый режим)</label>
+        <span class="hint">Пауза на наушнике = -10 сек</span>
+      </div>
+
+      <audio id="audioPlayer" controls preload="auto"></audio>
+
+      <div id="rewindToast" class="rewind-toast"></div>
+
+      <div class="player-controls">
+        <button id="rewindBtn" type="button" class="btn btn-secondary">↺ −10 сек</button>
+        <button id="resumeBtn" type="button" class="btn btn-secondary">▶ Продолжить</button>
+      </div>
+
+      <button id="stopBtn" type="button" class="btn btn-stop">
+        ■ СТОП
+      </button>
+
+      <details>
+        <summary>Показать текст решения</summary>
+        <div id="solutionText" class="solution-text"></div>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const SYSTEM_PROMPT =
+        'Реши задачи с фото. Напиши ответ так, чтобы его было удобно диктовать вслух под запись: ' +
+        'проговаривай все математические знаки словами, делай логические паузы, пиши максимально ' +
+        'понятно и по шагам, без лишнего форматирования и звездочек';
+
+      const STORAGE_KEYS = {
+        apiKey: 'gemini_dictator_api_key',
+        model: 'gemini_dictator_model',
+        voice: 'gemini_dictator_voice',
+        speed: 'gemini_dictator_speed'
+      };
+
+      // DOM elements
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const toggleKeyBtn = document.getElementById('toggleKeyBtn');
+      const keyStatus = document.getElementById('keyStatus');
+      const modelSelect = document.getElementById('modelSelect');
+      const voiceSelect = document.getElementById('voiceSelect');
+
+      const cameraInput = document.getElementById('cameraInput');
+      const galleryInput = document.getElementById('galleryInput');
+      const cameraBtn = document.getElementById('cameraBtn');
+      const galleryBtn = document.getElementById('galleryBtn');
+      const previewWrap = document.getElementById('previewWrap');
+      const previewImg = document.getElementById('previewImg');
+      const photoInfo = document.getElementById('photoInfo');
+      const clearPhotoBtn = document.getElementById('clearPhotoBtn');
+
+      const speedRange = document.getElementById('speedRange');
+      const speedLabel = document.getElementById('speedLabel');
+      const solveBtn = document.getElementById('solveBtn');
+
+      const statusBox = document.getElementById('statusBox');
+      const statusSpinner = document.getElementById('statusSpinner');
+      const statusText = document.getElementById('statusText');
+
+      const playerCard = document.getElementById('playerCard');
+      const audioPlayer = document.getElementById('audioPlayer');
+      const rewindToast = document.getElementById('rewindToast');
+      const rewindBtn = document.getElementById('rewindBtn');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const stopBtn = document.getElementById('stopBtn');
+      const solutionTextEl = document.getElementById('solutionText');
+
+      // App state
+      let selectedImageBase64 = null;
+      let selectedImageMime = 'image/jpeg';
+      let currentAudioUrl = null;
+      let isStoppedByUser = true;
+      let isSwitchingSource = false;
+      let lastRewindAt = 0;
+      let toastTimer = null;
+      let wakeLock = null;
+      let artworkDataUrl = null;
+
+      // ---------- Safe localStorage helpers ----------
+      function storageGet(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+      }
+
+      function storageSet(key, val) {
+        try { localStorage.setItem(key, val); } catch { /* ignore */ }
+      }
+
+      // ---------- Init from localStorage ----------
+      function loadSavedSettings() {
+        const savedKey = storageGet(STORAGE_KEYS.apiKey) || '';
+        apiKeyInput.value = savedKey;
+        updateKeyStatus(savedKey);
+
+        const savedModel = storageGet(STORAGE_KEYS.model);
+        if (savedModel && [...modelSelect.options].some(o => o.value === savedModel)) {
+          modelSelect.value = savedModel;
+        }
+
+        const savedVoice = storageGet(STORAGE_KEYS.voice);
+        if (savedVoice && [...voiceSelect.options].some(o => o.value === savedVoice)) {
+          voiceSelect.value = savedVoice;
+        }
+
+        const savedSpeed = parseFloat(storageGet(STORAGE_KEYS.speed));
+        const speed = Number.isFinite(savedSpeed) && savedSpeed >= 0.5 && savedSpeed <= 1.2 ? savedSpeed : 0.8;
+        speedRange.value = speed.toFixed(2);
+        applyPlaybackSpeed(speed);
+      }
+
+      function updateKeyStatus(val) {
+        keyStatus.textContent = val.trim() ? 'Сохранён' : '';
+      }
+
+      apiKeyInput.addEventListener('input', () => {
+        const val = apiKeyInput.value.trim();
+        storageSet(STORAGE_KEYS.apiKey, val);
+        updateKeyStatus(val);
+      });
+
+      toggleKeyBtn.addEventListener('click', () => {
+        const hidden = apiKeyInput.type === 'password';
+        apiKeyInput.type = hidden ? 'text' : 'password';
+        toggleKeyBtn.textContent = hidden ? 'Скрыть' : 'Показать';
+      });
+
+      modelSelect.addEventListener('change', () => {
+        storageSet(STORAGE_KEYS.model, modelSelect.value);
+      });
+
+      voiceSelect.addEventListener('change', () => {
+        storageSet(STORAGE_KEYS.voice, voiceSelect.value);
+      });
+
+      // ---------- Speed control ----------
+      function applyPlaybackSpeed(val) {
+        const speed = Math.min(1.2, Math.max(0.5, Number(val) || 0.8));
+        speedLabel.textContent = `${speed.toFixed(2)}x`;
+        audioPlayer.defaultPlaybackRate = speed;
+        audioPlayer.playbackRate = speed;
+        if ('preservesPitch' in audioPlayer) audioPlayer.preservesPitch = true;
+        if ('webkitPreservesPitch' in audioPlayer) audioPlayer.webkitPreservesPitch = true;
+        updateMediaSessionPosition();
+      }
+
+      speedRange.addEventListener('input', () => {
+        const speed = parseFloat(speedRange.value);
+        storageSet(STORAGE_KEYS.speed, speed.toFixed(2));
+        applyPlaybackSpeed(speed);
+      });
+
+      // ---------- Status helpers ----------
+      function showStatus(message, type = 'info', loading = false) {
+        statusBox.className = 'status-box visible' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+        statusSpinner.style.display = loading ? 'block' : 'none';
+        statusText.textContent = message;
+      }
+
+      function hideStatus() {
+        statusBox.className = 'status-box';
+      }
+
+      function showToast(msg) {
+        rewindToast.textContent = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          rewindToast.textContent = '';
+        }, 2500);
+      }
+
+      // ---------- Photo handling (with client-side resize/compress) ----------
+      cameraBtn.addEventListener('click', () => cameraInput.click());
+      galleryBtn.addEventListener('click', () => galleryInput.click());
+
+      async function handleFileSelect(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          showStatus('Обрабатываю фото...', 'info', true);
+          const { base64, dataUrl, width, height, sizeKb } = await compressImage(file, 1600, 0.86);
+          selectedImageBase64 = base64;
+          selectedImageMime = 'image/jpeg';
+          previewImg.src = dataUrl;
+          photoInfo.textContent = `${width}×${height} • ~${sizeKb} КБ`;
+          previewWrap.classList.add('visible');
+          hideStatus();
+        } catch (err) {
+          showStatus('Не удалось прочитать изображение: ' + err.message, 'error');
+        } finally {
+          event.target.value = '';
+        }
+      }
+
+      cameraInput.addEventListener('change', handleFileSelect);
+      galleryInput.addEventListener('change', handleFileSelect);
+
+      clearPhotoBtn.addEventListener('click', () => {
+        selectedImageBase64 = null;
+        previewImg.removeAttribute('src');
+        previewWrap.classList.remove('visible');
+      });
+
+      function compressImage(file, maxSide, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Ошибка чтения файла'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Неподдерживаемый формат изображения'));
+            img.onload = () => {
+              let { width, height } = img;
+              if (width > maxSide || height > maxSide) {
+                const ratio = Math.min(maxSide / width, maxSide / height);
+                width = Math.round(width * ratio);
+                height = Math.round(height * ratio);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              const base64 = dataUrl.split(',')[1];
+              const sizeKb = Math.round((base64.length * 3) / 4 / 1024);
+              resolve({ base64, dataUrl, width, height, sizeKb });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // ---------- Audio utilities (PCM -> WAV & silence unlock) ----------
+      function createWavBlobFromPcm(pcmBytes, sampleRate = 24000, numChannels = 1, bitsPerSample = 16) {
+        const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+        const blockAlign = (numChannels * bitsPerSample) / 8;
+        const dataSize = pcmBytes.byteLength;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        writeAscii(view, 0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeAscii(view, 8, 'WAVE');
+        writeAscii(view, 12, 'fmt ');
+        view.setUint32(16, 16, true); // PCM chunk size
+        view.setUint16(20, 1, true);  // AudioFormat = PCM
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitsPerSample, true);
+        writeAscii(view, 36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        new Uint8Array(buffer, 44).set(pcmBytes);
+        return new Blob([buffer], { type: 'audio/wav' });
+      }
+
+      function writeAscii(view, offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      function base64ToUint8Array(base64) {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      function concatUint8Arrays(chunks) {
+        const totalLength = chunks.reduce((sum, arr) => sum + arr.byteLength, 0);
+        const merged = new Uint8Array(totalLength);
+        let offset = 0;
+        for (const chunk of chunks) {
+          merged.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        return merged;
+      }
+
+      // Unlocks <audio> playback inside the user gesture so autoplay works after async API calls on Android Chrome
+      function unlockAudioElement() {
+        try {
+          isSwitchingSource = true;
+          isStoppedByUser = true;
+          const silentPcm = new Uint8Array(2400); // ~50ms of 24kHz 16-bit silence
+          const silentBlob = createWavBlobFromPcm(silentPcm, 24000);
+          const tempUrl = URL.createObjectURL(silentBlob);
+          audioPlayer.src = tempUrl;
+          const p = audioPlayer.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              if (audioPlayer.src === tempUrl) {
+                audioPlayer.pause();
+                isSwitchingSource = false;
+              }
+              URL.revokeObjectURL(tempUrl);
+            }).catch(() => {
+              URL.revokeObjectURL(tempUrl);
+              if (audioPlayer.src === tempUrl) {
+                isSwitchingSource = false;
+              }
+            });
+          } else {
+            isSwitchingSource = false;
+          }
+        } catch {
+          isSwitchingSource = false;
+        }
+      }
+
+      // ---------- Generate minimal audiobook cover artwork ----------
+      function getArtworkDataUrl() {
+        if (artworkDataUrl) return artworkDataUrl;
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, '#1e3a8a');
+        grad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.beginPath();
+        ctx.arc(256, 230, 110, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 120px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🎧', 256, 236);
+
+        ctx.font = 'bold 42px system-ui, sans-serif';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText('Аудиокнига', 256, 405);
+
+        artworkDataUrl = c.toDataURL('image/png');
+        return artworkDataUrl;
+      }
+
+      // ---------- MediaSession API & Rewind-on-Pause logic ----------
+      function rewindAndContinue(sourceLabel = 'Наушник') {
+        if (isStoppedByUser || isSwitchingSource || !currentAudioUrl) return;
+        const now = Date.now();
+        // Debounce so MediaSession 'pause' + DOM 'pause' firing together only rewind once
+        if (now - lastRewindAt < 450) {
+          if (audioPlayer.paused && !isStoppedByUser) {
+            audioPlayer.play().catch(() => {});
+          }
+          return;
+        }
+        lastRewindAt = now;
+
+        const nextTime = Math.max(0, audioPlayer.currentTime - 10);
+        audioPlayer.currentTime = nextTime;
+        applyPlaybackSpeed(parseFloat(speedRange.value));
+
+        const playPromise = audioPlayer.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
+
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'playing';
+          updateMediaSessionPosition();
+        }
+        showToast(`${sourceLabel}: отмотано −10 сек (${formatTime(nextTime)})`);
+      }
+
+      function setupMediaSession() {
+        if (!('mediaSession' in navigator)) return;
+
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'Аудиокнига',
+          artist: 'Глава 1',
+          album: 'Аудиокнига',
+          artwork: [
+            { src: getArtworkDataUrl(), sizes: '512x512', type: 'image/png' }
+          ]
+        });
+
+        // Key requirement: pressing pause on earbuds / notification rewinds 10s and keeps playing!
+        const safeSetHandler = (action, handler) => {
+          try {
+            navigator.mediaSession.setActionHandler(action, handler);
+          } catch {
+            // Action unsupported in this browser version
+          }
+        };
+
+        safeSetHandler('pause', () => {
+          rewindAndContinue('Пауза (наушник)');
+        });
+
+        safeSetHandler('play', () => {
+          if (!currentAudioUrl) return;
+          isStoppedByUser = false;
+          applyPlaybackSpeed(parseFloat(speedRange.value));
+          audioPlayer.play().catch(() => {});
+          navigator.mediaSession.playbackState = 'playing';
+        });
+
+        safeSetHandler('seekbackward', (details) => {
+          const offset = (details && details.seekOffset) || 10;
+          audioPlayer.currentTime = Math.max(0, audioPlayer.currentTime - offset);
+          updateMediaSessionPosition();
+          showToast(`Отмотано −${Math.round(offset)} сек`);
+        });
+
+        safeSetHandler('seekforward', (details) => {
+          const offset = (details && details.seekOffset) || 10;
+          if (Number.isFinite(audioPlayer.duration)) {
+            audioPlayer.currentTime = Math.min(audioPlayer.duration, audioPlayer.currentTime + offset);
+          }
+          updateMediaSessionPosition();
+        });
+
+        safeSetHandler('previoustrack', () => {
+          rewindAndContinue('Предыдущий трек');
+        });
+
+        safeSetHandler('seekto', (details) => {
+          if (details && Number.isFinite(details.seekTime)) {
+            audioPlayer.currentTime = Math.max(0, details.seekTime);
+            updateMediaSessionPosition();
+          }
+        });
+      }
+
+      function updateMediaSessionPosition() {
+        if (!('mediaSession' in navigator) || typeof navigator.mediaSession.setPositionState !== 'function') {
+          return;
+        }
+        const duration = audioPlayer.duration;
+        const position = audioPlayer.currentTime;
+        const playbackRate = audioPlayer.playbackRate || 1;
+        if (Number.isFinite(duration) && duration > 0 && Number.isFinite(position)) {
+          try {
+            navigator.mediaSession.setPositionState({
+              duration,
+              playbackRate,
+              position: Math.min(duration, Math.max(0, position))
+            });
+          } catch {
+            // Ignore transient range errors
+          }
+        }
+      }
+
+      // Catch native pause events too (some Android headsets pause the <audio> element directly)
+      audioPlayer.addEventListener('pause', () => {
+        if (isStoppedByUser || isSwitchingSource || audioPlayer.ended || !currentAudioUrl) {
+          if ('mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'paused';
+          }
+          return;
+        }
+        rewindAndContinue('Перехват паузы');
+      });
+
+      audioPlayer.addEventListener('play', () => {
+        if (!isSwitchingSource) {
+          isStoppedByUser = false;
+          applyPlaybackSpeed(parseFloat(speedRange.value));
+          setupMediaSession();
+          if ('mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'playing';
+          }
+          updateMediaSessionPosition();
+        }
+      });
+
+      audioPlayer.addEventListener('loadedmetadata', () => {
+        applyPlaybackSpeed(parseFloat(speedRange.value));
+        updateMediaSessionPosition();
+      });
+
+      audioPlayer.addEventListener('ended', () => {
+        isStoppedByUser = true;
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'paused';
+        }
+        releaseWakeLock();
+        showToast('Диктовка завершена');
+      });
+
+      // On-screen player buttons
+      rewindBtn.addEventListener('click', () => {
+        if (!currentAudioUrl) return;
+        const nextTime = Math.max(0, audioPlayer.currentTime - 10);
+        audioPlayer.currentTime = nextTime;
+        if (audioPlayer.paused && !isStoppedByUser) {
+          audioPlayer.play().catch(() => {});
+        }
+        updateMediaSessionPosition();
+        showToast(`Отмотано −10 сек (${formatTime(nextTime)})`);
+      });
+
+      resumeBtn.addEventListener('click', () => {
+        if (!currentAudioUrl) return;
+        isStoppedByUser = false;
+        applyPlaybackSpeed(parseFloat(speedRange.value));
+        setupMediaSession();
+        audioPlayer.play().catch(err => {
+          showStatus('Не удалось запустить воспроизведение: ' + err.message, 'error');
+        });
+      });
+
+      stopBtn.addEventListener('click', () => {
+        isStoppedByUser = true;
+        audioPlayer.pause();
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'paused';
+        }
+        releaseWakeLock();
+        showToast('Воспроизведение остановлено');
+      });
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${m}:${String(rem).padStart(2, '0')}`;
+      }
+
+      // ---------- Screen Wake Lock while generating ----------
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !wakeLock) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => { wakeLock = null; });
+          }
+        } catch {
+          // Optional feature
+        }
+      }
+
+      async function releaseWakeLock() {
+        try {
+          if (wakeLock) {
+            await wakeLock.release();
+            wakeLock = null;
+          }
+        } catch {
+          wakeLock = null;
+        }
+      }
+
+      // ---------- Gemini API calls ----------
+      async function solveImageWithGemini(apiKey, model, base64Image, mimeType) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const payload = {
+          system_instruction: {
+            parts: [{ text: SYSTEM_PROMPT }]
+          },
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: 'Реши задачи на этом изображении и подготовь текст для диктовки вслух.' },
+                {
+                  inline_data: {
+                    mime_type: mimeType,
+                    data: base64Image
+                  }
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.2
+          }
+        };
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = data?.error?.message || `HTTP ${res.status}`;
+          throw new Error(`Ошибка Gemini (${model}): ${msg}`);
+        }
+
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const text = parts
+          .map(p => p.text || '')
+          .join('\n')
+          .replace(/\*/g, '')
+          .trim();
+
+        if (!text) {
+          const reason = data?.candidates?.[0]?.finishReason || 'пустой ответ';
+          throw new Error(`Модель не вернула текст (${reason}).`);
+        }
+
+        return text;
+      }
+
+      // Split long dictation text into natural chunks so TTS never truncates
+      function splitTextForTts(text, maxChars = 1800) {
+        const paragraphs = text.split(/\n+/).map(p => p.trim()).filter(Boolean);
+        const chunks = [];
+        let current = '';
+
+        for (const para of paragraphs) {
+          if ((current + '\n' + para).trim().length <= maxChars) {
+            current = current ? `${current}\n${para}` : para;
+          } else {
+            if (current) chunks.push(current);
+            if (para.length <= maxChars) {
+              current = para;
+            } else {
+              // Split very long paragraph by sentences
+              const sentences = para.match(/[^.!?]+[.!?]*\s*/g) || [para];
+              let buf = '';
+              for (const s of sentences) {
+                if ((buf + s).length <= maxChars) {
+                  buf += s;
+                } else {
+                  if (buf.trim()) chunks.push(buf.trim());
+                  buf = s;
+                }
+              }
+              current = buf.trim();
+            }
+          }
+        }
+        if (current) chunks.push(current);
+        return chunks.length ? chunks : [text];
+      }
+
+      async function synthesizeChunkWithGeminiTts(apiKey, text, voiceName) {
+        const ttsModel = 'gemini-2.5-flash-preview-tts';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${ttsModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const payload = {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text:
+                    'Прочитай следующий текст спокойно, разборчиво, в темпе диктовки под запись, ' +
+                    'делая понятные паузы между шагами и формулами. Не добавляй лишних комментариев от себя:\n\n' +
+                    text
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: {
+                  voiceName
+                }
+              }
+            }
+          }
+        };
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = data?.error?.message || `HTTP ${res.status}`;
+          throw new Error(`Ошибка Gemini TTS: ${msg}`);
+        }
+
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const audioPart = parts.find(p => (p.inlineData && p.inlineData.data) || (p.inline_data && p.inline_data.data));
+        if (!audioPart) {
+          throw new Error('Gemini TTS не вернул аудиоданные.');
+        }
+
+        const inline = audioPart.inlineData || audioPart.inline_data;
+        const mimeType = inline.mimeType || inline.mime_type || 'audio/L16;codec=pcm;rate=24000';
+        const rawBytes = base64ToUint8Array(inline.data);
+        return { mimeType, rawBytes };
+      }
+
+      async function generateAudioBlob(apiKey, fullText, voiceName) {
+        const chunks = splitTextForTts(fullText, 1800);
+        const pcmParts = [];
+        let sampleRate = 24000;
+
+        for (let i = 0; i < chunks.length; i++) {
+          const label = chunks.length > 1
+            ? `2/2 Озвучиваю текст (часть ${i + 1} из ${chunks.length})...`
+            : '2/2 Озвучиваю текст через Gemini TTS...';
+          showStatus(label, 'info', true);
+
+          const { mimeType, rawBytes } = await synthesizeChunkWithGeminiTts(apiKey, chunks[i], voiceName);
+
+          // If Gemini ever returns a ready container (e.g. audio/wav or audio/mpeg) on a single chunk
+          if (chunks.length === 1 && !/pcm|L16/i.test(mimeType)) {
+            return new Blob([rawBytes], { type: mimeType });
+          }
+
+          const rateMatch = mimeType.match(/rate=(\d+)/i);
+          if (rateMatch) {
+            sampleRate = parseInt(rateMatch[1], 10) || 24000;
+          }
+
+          pcmParts.push(rawBytes);
+
+          // Add 0.4s silence pause between chunks
+          if (i < chunks.length - 1) {
+            const silenceBytes = Math.floor(sampleRate * 0.4) * 2; // 16-bit mono
+            pcmParts.push(new Uint8Array(silenceBytes));
+          }
+        }
+
+        const mergedPcm = concatUint8Arrays(pcmParts);
+        return createWavBlobFromPcm(mergedPcm, sampleRate, 1, 16);
+      }
+
+      // ---------- Main workflow ----------
+      solveBtn.addEventListener('click', async () => {
+        const apiKey = apiKeyInput.value.trim();
+        if (!apiKey) {
+          showStatus('Введите API-ключ от Google AI Studio.', 'error');
+          apiKeyInput.focus();
+          return;
+        }
+        if (!selectedImageBase64) {
+          showStatus('Сначала сделайте фото или выберите изображение из галереи.', 'error');
+          return;
+        }
+
+        storageSet(STORAGE_KEYS.apiKey, apiKey);
+        updateKeyStatus(apiKey);
+
+        // Unlock audio element synchronously inside user click gesture
+        unlockAudioElement();
+        requestWakeLock();
+
+        solveBtn.disabled = true;
+        try {
+          const model = modelSelect.value;
+          const voice = voiceSelect.value;
+
+          showStatus(`1/2 Решаю задачи (${model})...`, 'info', true);
+          const solutionText = await solveImageWithGemini(apiKey, model, selectedImageBase64, selectedImageMime);
+          solutionTextEl.textContent = solutionText;
+
+          const audioBlob = await generateAudioBlob(apiKey, solutionText, voice);
+
+          if (currentAudioUrl) {
+            URL.revokeObjectURL(currentAudioUrl);
+          }
+          currentAudioUrl = URL.createObjectURL(audioBlob);
+
+          isSwitchingSource = true;
+          audioPlayer.src = currentAudioUrl;
+          audioPlayer.load();
+          applyPlaybackSpeed(parseFloat(speedRange.value));
+          playerCard.classList.add('visible');
+
+          isStoppedByUser = false;
+          isSwitchingSource = false;
+          setupMediaSession();
+
+          try {
+            await audioPlayer.play();
+            showStatus('Готово! Идёт диктовка. Пауза на наушнике отматывает на 10 сек назад.', 'success');
+          } catch {
+            isStoppedByUser = true;
+            showStatus('Аудио готово! Нажмите «Продолжить» для запуска диктовки.', 'success');
+          }
+        } catch (err) {
+          console.error(err);
+          showStatus(err.message || 'Произошла ошибка при обработке запроса.', 'error');
+          releaseWakeLock();
+        } finally {
+          solveBtn.disabled = false;
+        }
+      });
+
+      // Init
+      loadSavedSettings();
+    })();
+  </script>
+</body>
+</html>
