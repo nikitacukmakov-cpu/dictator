@@ -402,7 +402,7 @@
   <main class="app">
     <header>
       <h1>Аудио-диктор решений</h1>
-      <span class="badge">Gemini 2.5 + TTS</span>
+      <span class="badge">Gemini + TTS</span>
     </header>
 
     <!-- 1. API ключ и выбор модели -->
@@ -424,8 +424,14 @@
 
       <div class="settings-grid">
         <div class="field">
-          <label for="modelSelect">Модель решения</label>
+          <div class="label-row">
+            <label for="modelSelect">Модель решения</label>
+            <button id="refreshModelsBtn" type="button" class="clear-photo-btn" style="color: var(--accent);">↻ Обновить</button>
+          </div>
           <select id="modelSelect">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+            <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+            <option value="gemini-3-flash">gemini-3-flash</option>
             <option value="gemini-2.5-flash">gemini-2.5-flash</option>
             <option value="gemini-2.5-pro">gemini-2.5-pro</option>
           </select>
@@ -439,6 +445,17 @@
             <option value="Charon">Charon (спокойный)</option>
           </select>
         </div>
+      </div>
+
+      <div class="field">
+        <label for="ttsModelSelect">Модель озвучки (TTS)</label>
+        <select id="ttsModelSelect">
+          <option value="auto">Автовыбор (актуальная TTS)</option>
+          <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts</option>
+          <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option>
+          <option value="gemini-3.1-flash-tts-preview">gemini-3.1-flash-tts-preview</option>
+          <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts</option>
+        </select>
       </div>
     </section>
 
@@ -530,16 +547,26 @@
 
       const STORAGE_KEYS = {
         apiKey: 'gemini_dictator_api_key',
-        model: 'gemini_dictator_model',
+        model: 'gemini_dictator_model_v2',
+        ttsModel: 'gemini_dictator_tts_model',
         voice: 'gemini_dictator_voice',
         speed: 'gemini_dictator_speed'
       };
+
+      const DEFAULT_TTS_CANDIDATES = [
+        'gemini-3.8-flash-lite-tts',
+        'gemini-3.8-flash-tts',
+        'gemini-3.1-flash-tts-preview',
+        'gemini-2.5-flash-preview-tts'
+      ];
 
       // DOM elements
       const apiKeyInput = document.getElementById('apiKeyInput');
       const toggleKeyBtn = document.getElementById('toggleKeyBtn');
       const keyStatus = document.getElementById('keyStatus');
       const modelSelect = document.getElementById('modelSelect');
+      const refreshModelsBtn = document.getElementById('refreshModelsBtn');
+      const ttsModelSelect = document.getElementById('ttsModelSelect');
       const voiceSelect = document.getElementById('voiceSelect');
 
       const cameraInput = document.getElementById('cameraInput');
@@ -577,6 +604,8 @@
       let toastTimer = null;
       let wakeLock = null;
       let artworkDataUrl = null;
+      let discoveredTtsModels = [];
+      let modelsLoadedForKey = '';
 
       // ---------- Safe localStorage helpers ----------
       function storageGet(key) {
@@ -598,6 +627,11 @@
           modelSelect.value = savedModel;
         }
 
+        const savedTtsModel = storageGet(STORAGE_KEYS.ttsModel);
+        if (savedTtsModel && [...ttsModelSelect.options].some(o => o.value === savedTtsModel)) {
+          ttsModelSelect.value = savedTtsModel;
+        }
+
         const savedVoice = storageGet(STORAGE_KEYS.voice);
         if (savedVoice && [...voiceSelect.options].some(o => o.value === savedVoice)) {
           voiceSelect.value = savedVoice;
@@ -607,6 +641,10 @@
         const speed = Number.isFinite(savedSpeed) && savedSpeed >= 0.5 && savedSpeed <= 1.2 ? savedSpeed : 0.8;
         speedRange.value = speed.toFixed(2);
         applyPlaybackSpeed(speed);
+
+        if (savedKey) {
+          fetchAvailableModels(savedKey, true);
+        }
       }
 
       function updateKeyStatus(val) {
@@ -629,9 +667,105 @@
         storageSet(STORAGE_KEYS.model, modelSelect.value);
       });
 
+      ttsModelSelect.addEventListener('change', () => {
+        storageSet(STORAGE_KEYS.ttsModel, ttsModelSelect.value);
+      });
+
       voiceSelect.addEventListener('change', () => {
         storageSet(STORAGE_KEYS.voice, voiceSelect.value);
       });
+
+      refreshModelsBtn.addEventListener('click', () => {
+        const key = apiKeyInput.value.trim();
+        if (!key) {
+          showStatus('Сначала введите API-ключ, чтобы загрузить доступные модели.', 'error');
+          apiKeyInput.focus();
+          return;
+        }
+        fetchAvailableModels(key, false);
+      });
+
+      async function fetchAvailableModels(apiKey, silent = false) {
+        try {
+          if (!silent) showStatus('Загружаю список доступных моделей для вашего ключа...', 'info', true);
+          const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`;
+          const res = await fetch(url);
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          }
+
+          const all = (data.models || [])
+            .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+            .map(m => (m.name || '').replace(/^models\//, ''))
+            .filter(name => /^gemini-/i.test(name));
+
+          const ttsList = all.filter(name => /tts/i.test(name)).sort().reverse();
+          const solverList = all
+            .filter(name => !/(tts|image-generation|embedding|aqa|robotics|computer-use|live)/i.test(name))
+            .sort((a, b) => {
+              const score = n => {
+                if (n === 'gemini-3.5-flash-lite') return 100;
+                if (/^gemini-3\.5-flash/i.test(n)) return 95;
+                if (/^gemini-3\.5-pro/i.test(n)) return 90;
+                if (/^gemini-3\./i.test(n)) return 85;
+                if (/^gemini-3-/i.test(n)) return 80;
+                if (/^gemini-2\.5-/i.test(n)) return 40;
+                return 10;
+              };
+              return score(b) - score(a) || b.localeCompare(a);
+            });
+
+          discoveredTtsModels = ttsList;
+          modelsLoadedForKey = apiKey;
+
+          if (solverList.length > 0) {
+            const prev = modelSelect.value;
+            modelSelect.innerHTML = '';
+            for (const name of solverList) {
+              const opt = document.createElement('option');
+              opt.value = name;
+              opt.textContent = name;
+              modelSelect.appendChild(opt);
+            }
+            if (solverList.includes(prev)) {
+              modelSelect.value = prev;
+            } else {
+              modelSelect.value = solverList[0];
+              storageSet(STORAGE_KEYS.model, solverList[0]);
+            }
+          }
+
+          if (ttsList.length > 0) {
+            const prevTts = ttsModelSelect.value;
+            ttsModelSelect.innerHTML = '';
+            const autoOpt = document.createElement('option');
+            autoOpt.value = 'auto';
+            autoOpt.textContent = `Автовыбор (${ttsList[0]})`;
+            ttsModelSelect.appendChild(autoOpt);
+            for (const name of ttsList) {
+              const opt = document.createElement('option');
+              opt.value = name;
+              opt.textContent = name;
+              ttsModelSelect.appendChild(opt);
+            }
+            if (prevTts === 'auto' || ttsList.includes(prevTts)) {
+              ttsModelSelect.value = prevTts;
+            } else {
+              ttsModelSelect.value = 'auto';
+              storageSet(STORAGE_KEYS.ttsModel, 'auto');
+            }
+          }
+
+          if (!silent) {
+            showStatus(`Найдено моделей: ${solverList.length} для решения, ${ttsList.length} для озвучки.`, 'success');
+          }
+        } catch (err) {
+          if (!silent) {
+            showStatus('Не удалось загрузить модели: ' + err.message, 'error');
+          }
+        }
+      }
 
       // ---------- Speed control ----------
       function applyPlaybackSpeed(val) {
@@ -1141,9 +1275,8 @@
         return chunks.length ? chunks : [text];
       }
 
-      async function synthesizeChunkWithGeminiTts(apiKey, text, voiceName) {
-        const ttsModel = 'gemini-2.5-flash-preview-tts';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${ttsModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      async function synthesizeChunkWithTtsModel(apiKey, ttsModel, text, voiceName) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
         const payload = {
           contents: [
@@ -1180,13 +1313,18 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           const msg = data?.error?.message || `HTTP ${res.status}`;
-          throw new Error(`Ошибка Gemini TTS: ${msg}`);
+          const err = new Error(`Ошибка Gemini TTS (${ttsModel}): ${msg}`);
+          err.status = res.status;
+          err.isModelUnavailable =
+            res.status === 404 ||
+            /no longer available|not found|not supported|deprecated/i.test(msg);
+          throw err;
         }
 
         const parts = data?.candidates?.[0]?.content?.parts || [];
         const audioPart = parts.find(p => (p.inlineData && p.inlineData.data) || (p.inline_data && p.inline_data.data));
         if (!audioPart) {
-          throw new Error('Gemini TTS не вернул аудиоданные.');
+          throw new Error(`Gemini TTS (${ttsModel}) не вернул аудиоданные.`);
         }
 
         const inline = audioPart.inlineData || audioPart.inline_data;
@@ -1196,17 +1334,49 @@
       }
 
       async function generateAudioBlob(apiKey, fullText, voiceName) {
+        const selectedTts = ttsModelSelect.value;
+        if (selectedTts === 'auto' && modelsLoadedForKey !== apiKey) {
+          await fetchAvailableModels(apiKey, true);
+        }
+
+        const candidates = selectedTts !== 'auto'
+          ? [selectedTts]
+          : [...new Set([...discoveredTtsModels, ...DEFAULT_TTS_CANDIDATES])];
+
         const chunks = splitTextForTts(fullText, 1800);
         const pcmParts = [];
         let sampleRate = 24000;
+        let activeTtsModel = null;
 
         for (let i = 0; i < chunks.length; i++) {
-          const label = chunks.length > 1
-            ? `2/2 Озвучиваю текст (часть ${i + 1} из ${chunks.length})...`
-            : '2/2 Озвучиваю текст через Gemini TTS...';
-          showStatus(label, 'info', true);
+          const modelsToTry = activeTtsModel ? [activeTtsModel] : candidates;
+          let result = null;
+          let lastError = null;
 
-          const { mimeType, rawBytes } = await synthesizeChunkWithGeminiTts(apiKey, chunks[i], voiceName);
+          for (const candidateModel of modelsToTry) {
+            const label = chunks.length > 1
+              ? `2/2 Озвучиваю (${candidateModel}, часть ${i + 1} из ${chunks.length})...`
+              : `2/2 Озвучиваю текст (${candidateModel})...`;
+            showStatus(label, 'info', true);
+
+            try {
+              result = await synthesizeChunkWithTtsModel(apiKey, candidateModel, chunks[i], voiceName);
+              activeTtsModel = candidateModel;
+              break;
+            } catch (err) {
+              lastError = err;
+              if (selectedTts === 'auto' && err.isModelUnavailable) {
+                continue;
+              }
+              throw err;
+            }
+          }
+
+          if (!result) {
+            throw lastError || new Error('Не найдена доступная TTS-модель для вашего API-ключа.');
+          }
+
+          const { mimeType, rawBytes } = result;
 
           // If Gemini ever returns a ready container (e.g. audio/wav or audio/mpeg) on a single chunk
           if (chunks.length === 1 && !/pcm|L16/i.test(mimeType)) {
